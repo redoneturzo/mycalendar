@@ -55,6 +55,15 @@ header>*{pointer-events:auto}
 header p{position:absolute;top:66px;left:16px;width:170px;min-width:0}
 .grid div,.day{height:clamp(32px,calc((100dvh - 240px) / 6),80px)}
 }
+
+/* phone fixes */
+@media (max-width:759px){
+  header p{order:3;flex-basis:100%;min-width:0}
+  header p:empty{display:none}
+  html{scrollbar-width:none;overflow-x:hidden}
+  html::-webkit-scrollbar{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -104,6 +113,7 @@ header p{position:absolute;top:66px;left:16px;width:170px;min-width:0}
   <ul id="all"></ul>
 </section>
 </div>
+<p style="text-align:center"><a href="privacy.html" style="color:#888">Privacy Policy</a></p>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>

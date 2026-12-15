@@ -27,6 +27,9 @@ h2{font-size:1.1rem;margin:0 0 10px}
 .grid span{color:#888;font-size:.85rem}
 .grid div,.day{height:clamp(32px,calc((100dvh - 290px) / 6),80px)}
 .day{padding:0;min-height:0;background:transparent;border-color:transparent}
+/* past days with tasks: small blue dot under the number */
+.day.past{position:relative}
+.day.past::after{content:"";position:absolute;left:50%;top:calc(50% + 10px);width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#2f8cff}
 .day.today{background:radial-gradient(circle closest-side,transparent 58%,#888 60% 66%,transparent 68%)}
 .day.sel{background:radial-gradient(circle closest-side,#fff 66%,transparent 68%);color:#000}
 .day.marked{background:radial-gradient(circle closest-side,#f00 66%,transparent 68%);color:#fff;font-weight:700}
@@ -52,7 +55,7 @@ summary::-webkit-details-marker{display:none}
 @media (min-width:1260px){
 header{position:absolute;inset:0 0 auto;pointer-events:none;justify-content:space-between}
 header>*{pointer-events:auto}
-header p{position:absolute;top:66px;left:16px;width:170px;min-width:0}
+header>p{position:absolute;top:66px;left:16px;width:170px;min-width:0}
 .grid div,.day{height:clamp(32px,calc((100dvh - 240px) / 6),80px)}
 }
 
@@ -62,6 +65,15 @@ header p{position:absolute;top:66px;left:16px;width:170px;min-width:0}
   header p:empty{display:none}
   html{scrollbar-width:none;overflow-x:hidden}
   html::-webkit-scrollbar{display:none}
+  /* bigger date circles on phone */
+  main{padding:16px 8px}
+  .layout .card{padding:14px 8px}
+  .grid{gap:4px 2px}
+  .day.today{background:radial-gradient(circle closest-side,transparent 82%,#888 84% 92%,transparent 94%)}
+  .day.sel{background:radial-gradient(circle closest-side,#fff 92%,transparent 94%)}
+  .day.marked{background:radial-gradient(circle closest-side,#f00 92%,transparent 94%)}
+  .day.marked.today{background:radial-gradient(circle closest-side,#f00 80%,#888 84% 92%,transparent 94%)}
+  .day.marked.sel{background:radial-gradient(circle closest-side,#f00 80%,#fff 83% 92%,transparent 94%)}
 }
 
 summary.has-pic{padding:0;width:44px;height:44px;border-radius:50%;overflow:hidden}
@@ -81,11 +93,12 @@ summary.has-pic img{width:100%;height:100%;object-fit:cover;display:block}
 <main>
 <form id="auth" class="card" hidden>
   <h2>My Calendar</h2>
+  <button type="button" id="google" class="primary">Continue with Google</button>
+  <p style="margin:2px 0;text-align:center;color:#888">or use email</p>
   <input type="email" id="email" placeholder="Email" autocomplete="email" required aria-label="Email">
   <input type="password" id="pass" placeholder="Password (at least 6 characters)" minlength="6" autocomplete="current-password" required aria-label="Password">
-  <button class="primary">Log in</button>
+  <button>Log in</button>
   <button type="button" id="signup">Create account</button>
-  <button type="button" id="google">Continue with Google</button>
   <button type="button" id="close">Back to calendar</button>
 </form>
 <div id="app">
@@ -260,7 +273,7 @@ function render() {
     const k = key(new Date(y, m, d));
     const b = document.createElement('button');
     b.textContent = d;
-    b.className = 'day' + (tasks[k] ? ' marked' : '') +
+    b.className = 'day' + (tasks[k] ? (k < key(new Date()) ? ' past' : ' marked') : '') +
       (k === key(new Date()) ? ' today' : '') + (k === selected ? ' sel' : '');
     b.setAttribute('aria-label', nice(k) + (tasks[k] ? ', has tasks' : ''));
     b.onclick = () => { selected = k; render(); };
@@ -354,6 +367,13 @@ $('signup').onclick = async () => {
     options: { emailRedirectTo: location.origin } });
   say(error ? error.message : data.session ? '' : 'Check your email to confirm your account.');
 };
+// close the profile menu on outside click or Esc
+document.addEventListener('click', e => {
+  if (!$('profile').contains(e.target)) $('profile').open = false;
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') $('profile').open = false;
+});
 $('google').onclick = async () => {
   const { error } = await db.auth.signInWithOAuth({ provider: 'google',
     options: { redirectTo: location.origin + location.pathname } });

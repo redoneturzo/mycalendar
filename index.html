@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Eduhour by GUB</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eduhour</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="icon-v3.svg">
 <style>
 :root{color-scheme:dark;--bg:#000;--panel:#0a0a0a;--line:#262626;--text:#f2f2f2;--mute:#888;--blue:#2f8cff;--amber:#f0a93b;--green:#3fbf7f;--red:#ff4d4d;--r:10px}
 [hidden]{display:none!important}
 *{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 header{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;border-bottom:1px solid var(--line)}
@@ -69,20 +70,50 @@ input,select,textarea{display:block;width:100%;margin-top:4px;padding:9px 10px;b
 .memail{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
 .mstat{margin:12px 0;padding:10px 0;border-top:1px solid #262626;border-bottom:1px solid #262626;font-size:13px;color:var(--mute)}
 .menu .btn{width:100%}
-@media(max-width:640px){header,main{padding-left:14px;padding-right:14px}h1{font-size:24px}}
+
+/* "Saved" message, shown on every screen size */
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#fff;color:#000;padding:10px 18px;border-radius:99px;font-weight:600;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+.toast.show{opacity:1}
+.mhint{display:none}
+
+/* ===== PHONE ONLY: quick add. PC (above 768px) is untouched. ===== */
+@media(max-width:768px){
+  html,body{overflow-x:hidden}
+  header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 12px;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-left:calc(14px + env(safe-area-inset-left,0px));padding-right:calc(14px + env(safe-area-inset-right,0px))}
+  .brand{font-size:19px;grid-column:1;grid-row:1}
+  .me{grid-column:2;grid-row:1}
+  .me .btn{padding:8px 12px;font-size:13px;white-space:nowrap}
+  .counts{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .counts span{text-align:center;padding:5px 4px;white-space:nowrap}
+  main{padding:20px 14px calc(28px + env(safe-area-inset-bottom,0px));padding-left:calc(14px + env(safe-area-inset-left,0px));padding-right:calc(14px + env(safe-area-inset-right,0px))}
+  .mhint{display:block;margin:0 0 16px;color:var(--mute);font-size:14px}
+  .top{display:block;margin:0}
+  .top>div:first-child,.tabs{display:none!important}
+  .top>div:last-child{display:grid!important;grid-template-columns:1fr;gap:12px}
+  .top .btn{width:100%;padding:20px 16px;font-size:17px;border-radius:14px}
+  .wrap{border:0;background:none;overflow:visible;margin-top:16px}
+  #view table{display:none}
+  .empty,.gate{padding:24px 8px}
+  dialog{width:calc(100vw - 20px);max-width:none;margin:auto auto calc(10px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 24px);overflow-y:auto;padding:18px}
+  input,select,textarea{font-size:16px;padding:12px}
+  .row{flex-direction:column;gap:0}
+  .acts .btn{flex:1;padding:14px}
+  .menu{max-width:calc(100vw - 28px)}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">Eduhour<small>by GUB</small></div>
+  <div class="brand">Eduhour<small>for GUBians</small></div>
   <div class="counts" id="counts"></div>
   <div class="me" id="me"></div>
 </header>
 <main>
+  <p class="mhint">Add a class or an exam. Open Eduhour on a PC to see your full planner.</p>
   <div class="top">
     <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px">
-      <h1>This Week</h1>
+      <h1>Current week</h1>
       <div class="week"><button id="prev" aria-label="Previous week">&#8249;</button><b id="range"></b><button id="next" aria-label="Next week">&#8250;</button></div>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -93,6 +124,7 @@ input,select,textarea{display:block;width:100%;margin-top:4px;padding:9px 10px;b
   <div class="tabs"><button disabled title="Coming soon">Weekly Board</button><button disabled title="Coming soon">Calendar View</button><button class="on">Classes &amp; Exams</button></div>
   <div class="wrap" id="view"></div>
 </main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <dialog id="dClass"><form id="fClass">
   <h2>Add class / topic</h2>
@@ -129,6 +161,7 @@ const parse = s => new Date(s + 'T00:00:00');
 const sunday = d => { const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate() - x.getDay()); return x; };
 let weekStart = sunday(new Date());
 const fmt = (d, o) => d.toLocaleDateString('en-US', o);
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); };
 
 async function init() {
   const { data } = await sb.auth.getSession();
@@ -237,7 +270,7 @@ $('fClass').onsubmit = async e => {
     const id = await courseId($('cCourse'), $('cCode'), $('cName'));
     const { error } = await sb.from('class_sessions').insert({ course_id: id, class_date: $('cDate').value, topic: $('cTopic').value.trim() });
     if (error) throw error;
-    $('dClass').close(); $('fClass').reset(); load();
+    $('dClass').close(); $('fClass').reset(); load(); toast('Class saved');
   } catch (x) { $('eClass').textContent = 'Could not save: ' + x.message; }
 };
 $('fExam').onsubmit = async e => {
@@ -246,7 +279,7 @@ $('fExam').onsubmit = async e => {
     const id = await courseId($('eCourse'), $('eCode'), $('eName'));
     const { error } = await sb.from('exams').insert({ course_id: id, exam_type: $('eType').value.trim(), exam_date: $('eDate').value, syllabus: $('eSyl').value.trim() });
     if (error) throw error;
-    $('dExam').close(); $('fExam').reset(); load();
+    $('dExam').close(); $('fExam').reset(); load(); toast('Exam saved');
   } catch (x) { $('eExam').textContent = 'Could not save: ' + x.message; }
 };
 init();

@@ -1,402 +1,255 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<title>Eduhour by GUB</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
-<title>My Calendar</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="icon-v3.svg">
 <style>
-:root{color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:#000;color:#f2f2f2;font:16px/1.5 system-ui,sans-serif}
-main{max-width:880px;margin:auto;padding:16px}
-button,input{font:inherit;color:inherit;background:#111;border:1px solid #333;border-radius:10px;padding:8px 14px;min-height:44px}
-button{cursor:pointer}
-button:focus-visible,input:focus-visible{outline:3px solid #888}
-.primary{background:#fff;color:#000;border-color:#fff}
-nav,.head{display:flex;gap:8px;align-items:center;margin-bottom:14px}
-nav button{flex:1}
-h1{font-size:1.4rem;margin:0;flex:1}
-h2{font-size:1.1rem;margin:0 0 10px}
-.layout{display:grid;gap:16px}
-@media (min-width:760px){.layout{grid-template-columns:3fr 2fr;align-items:start}}
-.card{background:#0a0a0a;border:1px solid #262626;border-radius:16px;padding:14px}
-.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
-.grid span{color:#888;font-size:.85rem}
-.grid div,.day{height:clamp(32px,calc((100dvh - 290px) / 6),80px)}
-.day{padding:0;min-height:0;background:transparent;border-color:transparent}
-/* past days with tasks: small blue dot under the number */
-.day.past{position:relative}
-.day.past::after{content:"";position:absolute;left:50%;top:calc(50% + 10px);width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#2f8cff}
-.day.today{background:radial-gradient(circle closest-side,transparent 58%,#888 60% 66%,transparent 68%)}
-.day.sel{background:radial-gradient(circle closest-side,#fff 66%,transparent 68%);color:#000}
-.day.marked{background:radial-gradient(circle closest-side,#f00 66%,transparent 68%);color:#fff;font-weight:700}
-.day.marked.today{background:radial-gradient(circle closest-side,#f00 58%,#888 60% 66%,transparent 68%)}
-.day.marked.sel{background:radial-gradient(circle closest-side,#f00 56%,#fff 58% 66%,transparent 68%);color:#fff}
-ul{list-style:none;margin:0;padding:0}
-li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #262626;overflow-wrap:anywhere}
-li span{flex:1}
-li small{display:block;color:#888}
-form{display:grid;gap:8px;margin-bottom:16px}
-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 16px}
-header p{flex:1;margin:0;min-width:140px}
-#account,#profile{margin-left:auto}
-#profile{position:relative}
-summary{cursor:pointer;border:1px solid #333;background:#111;border-radius:10px;padding:8px 14px;min-height:44px;list-style:none}
-summary::-webkit-details-marker{display:none}
-#profile .card{position:absolute;right:0;top:52px;z-index:2;width:max-content;max-width:80vw;overflow-wrap:anywhere}
-#who{margin:0 0 10px}
-#auth{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(430px,92vw);max-height:92dvh;overflow:auto;margin:0;padding:22px;gap:10px}
-#auth input,#auth button{min-height:48px}
+:root{color-scheme:dark;--bg:#000;--panel:#0a0a0a;--line:#262626;--text:#f2f2f2;--mute:#888;--blue:#2f8cff;--amber:#f0a93b;--green:#3fbf7f;--red:#ff4d4d;--r:10px}
 [hidden]{display:none!important}
-/* wide screens: corner buttons sit beside the tabs, so the calendar starts at the top */
-@media (min-width:1260px){
-header{position:absolute;inset:0 0 auto;pointer-events:none;justify-content:space-between}
-header>*{pointer-events:auto}
-header>p{position:absolute;top:66px;left:16px;width:170px;min-width:0}
-.grid div,.day{height:clamp(32px,calc((100dvh - 240px) / 6),80px)}
-}
-
-/* phone fixes */
-@media (max-width:759px){
-  header p{order:3;flex-basis:100%;min-width:0}
-  header p:empty{display:none}
-  html{scrollbar-width:none;overflow-x:hidden}
-  html::-webkit-scrollbar{display:none}
-  /* bigger date circles on phone */
-  main{padding:16px 8px}
-  .layout .card{padding:14px 8px}
-  .grid{gap:4px 2px}
-  .day.today{background:radial-gradient(circle closest-side,transparent 82%,#888 84% 92%,transparent 94%)}
-  .day.sel{background:radial-gradient(circle closest-side,#fff 92%,transparent 94%)}
-  .day.marked{background:radial-gradient(circle closest-side,#f00 92%,transparent 94%)}
-  .day.marked.today{background:radial-gradient(circle closest-side,#f00 80%,#888 84% 92%,transparent 94%)}
-  .day.marked.sel{background:radial-gradient(circle closest-side,#f00 80%,#fff 83% 92%,transparent 94%)}
-}
-
-summary.has-pic{padding:0;width:44px;height:44px;border-radius:50%;overflow:hidden}
-summary.has-pic img{width:100%;height:100%;object-fit:cover;display:block}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;border-bottom:1px solid var(--line)}
+.brand{font-size:20px;font-weight:700}
+.brand small{font-size:13px;font-weight:400;color:var(--mute);margin-left:6px}
+.counts{display:flex;gap:8px;flex-wrap:wrap}
+.counts span{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-size:12px;color:var(--mute)}
+main{max-width:1280px;margin:0 auto;padding:28px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+h1{margin:0 18px 0 0;font-size:30px}
+.week{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:4px}
+.week button{background:none;border:0;cursor:pointer;padding:6px 10px;border-radius:6px}
+.week button:hover{background:var(--line)}
+.week b{padding:0 8px;font-weight:600}
+.btn{border:1px solid #333;background:#111;border-radius:var(--r);padding:9px 16px;cursor:pointer;font-weight:600}
+.btn.pri{background:#fff;color:#000;border-color:#fff}
+.btn.ghost{background:none;border-color:var(--line);color:var(--mute)}
+.btn:focus-visible,.week button:focus-visible,.tabs button:focus-visible{outline:3px solid #888;outline-offset:2px}
+.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:4px;width:max-content;margin-bottom:16px}
+.tabs button{background:none;border:0;padding:8px 16px;border-radius:7px;cursor:pointer;color:var(--mute)}
+.tabs .on{background:#fff;color:#000}
+.tabs button:disabled{opacity:.5;cursor:not-allowed}
+.wrap{border:1px solid var(--line);border-radius:var(--r);overflow-x:auto;background:var(--panel)}
+table{width:100%;border-collapse:collapse;min-width:860px}
+th{text-align:left;color:var(--mute);font-weight:500;padding:14px 16px;border-bottom:1px solid var(--line);font-size:13px}
+td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.code{font-weight:700;font-size:16px;color:#fff}
+.cname{color:var(--mute);font-size:13px}
+.sess{display:flex;gap:18px;flex-wrap:wrap}
+.s{min-width:110px;max-width:170px;font-size:13px;color:var(--mute)}
+.s b{display:block;color:var(--text);font-size:14px}
+.x{background:none;border:0;color:var(--mute);cursor:pointer;padding:0 4px;font-size:15px}
+.x:hover{color:var(--red)}
+.ex{margin-bottom:10px;font-size:14px}
+.ex:last-child{margin:0}
+.tag{display:inline-block;border:1px solid #333;border-radius:99px;padding:1px 10px;font-size:12px;background:#111}
+.pill{border:1px solid;border-radius:99px;padding:2px 12px;font-size:12px;cursor:pointer;background:none;white-space:nowrap}
+.p-up{color:#2f8cff}.p-soon{color:var(--amber)}.p-done{color:var(--green)}.p-past{color:var(--mute)}
+.empty,.gate{padding:48px 20px;text-align:center;color:var(--mute)}
+.gate .btn{margin-top:14px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;width:min(440px,92vw);padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 14px;font-size:20px}
+label{display:block;margin-bottom:12px;font-size:13px;color:var(--mute)}
+input,select,textarea{display:block;width:100%;margin-top:4px;padding:9px 10px;background:#111;border:1px solid #333;border-radius:8px}
+.row{display:flex;gap:10px}.row label{flex:1}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.err{color:var(--red);font-size:13px;min-height:18px}
+.me{position:relative}
+.avatar{width:38px;height:38px;border-radius:50%;padding:0;overflow:hidden;border:1px solid #333;background:#111;cursor:pointer;font-weight:700;display:grid;place-items:center}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar:focus-visible{outline:3px solid #888;outline-offset:2px}
+.menu{position:absolute;right:0;top:48px;z-index:5;width:260px;max-width:86vw;background:#0a0a0a;border:1px solid #262626;border-radius:14px;padding:16px;text-align:center}
+.menu .big{width:64px;height:64px;border-radius:50%;object-fit:cover;margin-bottom:8px}
+.mname{font-weight:700}
+.memail{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.mstat{margin:12px 0;padding:10px 0;border-top:1px solid #262626;border-bottom:1px solid #262626;font-size:13px;color:var(--mute)}
+.menu .btn{width:100%}
+@media(max-width:640px){header,main{padding-left:14px;padding-right:14px}h1{font-size:24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <button id="install" type="button">Download app</button>
-  <p id="msg" role="status"></p>
-  <button id="account" class="primary" type="button" hidden>Create account</button>
-  <details id="profile" hidden>
-    <summary>Account</summary>
-    <div class="card"><p id="who"></p><button id="logout" type="button">Log out</button></div>
-  </details>
+  <div class="brand">Eduhour<small>by GUB</small></div>
+  <div class="counts" id="counts"></div>
+  <div class="me" id="me"></div>
 </header>
 <main>
-<form id="auth" class="card" hidden>
-  <h2>My Calendar</h2>
-  <button type="button" id="google" class="primary">Continue with Google</button>
-  <p style="margin:2px 0;text-align:center;color:#888">or use email</p>
-  <input type="email" id="email" placeholder="Email" autocomplete="email" required aria-label="Email">
-  <input type="password" id="pass" placeholder="Password (at least 6 characters)" minlength="6" autocomplete="current-password" required aria-label="Password">
-  <button>Log in</button>
-  <button type="button" id="signup">Create account</button>
-  <button type="button" id="close">Back to calendar</button>
-</form>
-<div id="app">
-<nav><button id="tabCal">Calendar</button><button id="tabManage">Manage Tasks</button></nav>
-
-<section id="calView" class="layout">
-  <div class="card">
-    <div class="head">
-      <h1 id="month"></h1>
-      <button id="prev" aria-label="Previous month">‹</button>
-      <button id="now">Today</button>
-      <button id="next" aria-label="Next month">›</button>
+  <div class="top">
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px">
+      <h1>This Week</h1>
+      <div class="week"><button id="prev" aria-label="Previous week">&#8249;</button><b id="range"></b><button id="next" aria-label="Next week">&#8250;</button></div>
     </div>
-    <div class="grid" id="grid"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" id="addClass">+ Add class / topic</button>
+      <button class="btn pri" id="addExam">+ Add exam / quiz</button>
+    </div>
   </div>
-  <div class="card"><h2 id="dayTitle"></h2><ul id="dayList"></ul></div>
-</section>
-
-<section id="manageView" class="card" hidden>
-  <h2>Add a task</h2>
-  <form id="form">
-    <input type="date" id="date" required aria-label="Date">
-    <input type="time" id="time" aria-label="Time">
-    <input id="text" placeholder="Task details" maxlength="200" required aria-label="Task details">
-    <button class="primary" id="saveBtn">Add task</button>
-  </form>
-  <h2>All tasks</h2>
-  <ul id="all"></ul>
-</section>
-</div>
-<p style="text-align:center"><a href="privacy.html" style="color:#888">Privacy Policy</a></p>
+  <div class="tabs"><button disabled title="Coming soon">Weekly Board</button><button disabled title="Coming soon">Calendar View</button><button class="on">Classes &amp; Exams</button></div>
+  <div class="wrap" id="view"></div>
 </main>
+
+<dialog id="dClass"><form id="fClass">
+  <h2>Add class / topic</h2>
+  <label>Course<select id="cCourse" required></select></label>
+  <div class="row nc" hidden><label>Code<input id="cCode" placeholder="SWE-107"></label><label>Name<input id="cName" placeholder="Software Engineering"></label></div>
+  <div class="row"><label>Date<input type="date" id="cDate" required></label></div>
+  <label>Topic<input id="cTopic" required placeholder="Classes &amp; Objects"></label>
+  <div class="err" id="eClass"></div>
+  <div class="acts"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn pri">Save class</button></div>
+</form></dialog>
+
+<dialog id="dExam"><form id="fExam">
+  <h2>Add exam / quiz</h2>
+  <label>Course<select id="eCourse" required></select></label>
+  <div class="row nc" hidden><label>Code<input id="eCode" placeholder="PHY-101"></label><label>Name<input id="eName" placeholder="Physics I"></label></div>
+  <div class="row"><label>Type<input id="eType" required list="types" placeholder="Quiz 1"></label><label>Date<input type="date" id="eDate" required></label></div>
+  <datalist id="types"><option>Quiz</option><option>Lab Test</option><option>Assignment</option><option>Viva Voce</option><option>Presentation</option><option>Midterm</option><option>Final</option></datalist>
+  <label>Syllabus or topics<textarea id="eSyl" rows="2" placeholder="Ch 1-3: OOP Basics"></textarea></label>
+  <div class="err" id="eExam"></div>
+  <div class="acts"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn pri">Save exam</button></div>
+</form></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
+// config.js-এ যে নামে URL ও key আছে, নিচের দুই লাইনে সেই নাম বসান
+const SB_URL = SUPABASE_URL, SB_KEY = SUPABASE_KEY;
+const sb = supabase.createClient(SB_URL, SB_KEY);
 const $ = id => document.getElementById(id);
-const KEY = 'calendar-tasks';
-const pad = n => String(n).padStart(2, '0');
-const key = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const nice = k => new Date(k + 'T00:00').toLocaleDateString('en-GB',
-  { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let user = null, courses = [], sessions = [], exams = [];
+const iso = d => { const z = new Date(d.getTime() - d.getTimezoneOffset()*6e4); return z.toISOString().slice(0,10); };
+const parse = s => new Date(s + 'T00:00:00');
+const sunday = d => { const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate() - x.getDay()); return x; };
+let weekStart = sunday(new Date());
+const fmt = (d, o) => d.toLocaleDateString('en-US', o);
 
-let tasks = {};
-
-let selected = key(new Date());
-let view = new Date();
-view.setDate(1);
-let editing = null;
-
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const say = text => $('msg').textContent = text;
-let user = null;
-
-// Tasks are kept only in memory; Supabase is the single source.
-async function load() {
-  const { data, error } = await db.from('tasks').select('*');
-  if (error) return say('Could not load tasks. Check your internet and reload.');
-  tasks = {};
-  data.forEach(r => (tasks[r.date] ||= []).push({ id: r.id, text: r.text, time: (r.time || '').slice(0, 5) }));
-  render();
-}
-
-// Moves tasks saved by the old version into the account, then removes the local copy.
-async function moveOldTasks() {
-  let old;
-  try { old = JSON.parse(localStorage.getItem(KEY)); } catch {}
-  if (!old) return;
-  const rows = Object.entries(old).flatMap(([date, list]) => list.map(t =>
-    ({ date, text: (t.text || t).slice(0, 200), time: t.time || null })));
-  if (rows.length) {
-    if (!confirm(`Add ${rows.length} task(s) saved on this device to this account?`)) return;
-    const { error } = await db.from('tasks').insert(rows);
-    if (error) return say('Could not upload the old tasks. They are still on this device.');
-  }
-  localStorage.removeItem(KEY);
-}
-
-async function setUser(u) {
-  if (u?.id === user?.id && u) return;
-  user = u;
-  tasks = {};
-  resetForm();
-  showAuth(false);
-  $('account').hidden = !!u;
-  $('profile').hidden = !u;
-  $('profile').open = false;
-  $('who').textContent = u?.email || '';
-  const btn = $('profile').querySelector('summary');
-const pic = u?.user_metadata?.avatar_url;
-btn.textContent = 'Account';
-btn.classList.toggle('has-pic', !!pic);
-if (pic) {
-  const img = new Image();
-  img.referrerPolicy = 'no-referrer';
-  img.alt = 'Account';
-  img.onerror = () => { btn.textContent = 'Account'; btn.classList.remove('has-pic'); };
-  img.src = pic;
-  btn.replaceChildren(img);
-}
-  if (!u) show(false);
-  render();
-  if (u) { say(''); await moveOldTasks(); await load(); }
-}
-
-function label(t) {
-  if (!t.time) return t.text;
-  const time = new Date('2000-01-01T' + t.time)
-    .toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  return time + ' - ' + t.text;
-}
-
-function item(text, sub, actions = []) {
-  const li = document.createElement('li');
-  const span = document.createElement('span');
-  span.textContent = text;
-  if (sub) {
-    const s = document.createElement('small');
-    s.textContent = sub;
-    span.append(s);
-  }
-  li.append(span);
-  actions.forEach(([name, run]) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = name;
-    b.onclick = run;
-    li.append(b);
-  });
-  return li;
-}
-
-function resetForm() {
-  editing = null;
-  $('saveBtn').textContent = 'Add task';
-  $('time').value = '';
-  $('text').value = '';
-}
-
-function remove(k, t) {
-  tasks[k].splice(tasks[k].indexOf(t), 1);
-  if (!tasks[k].length) delete tasks[k];
-}
-
-function startEdit(k, t) {
-  editing = { k, t };
-  $('date').value = k;
-  $('time').value = t.time || '';
-  $('text').value = t.text;
-  $('saveBtn').textContent = 'Save changes';
-  $('form').scrollIntoView({ behavior: 'smooth' });
-  $('text').focus();
-}
-
-function render() {
-  Object.values(tasks).forEach(list =>
-    list.sort((a, b) => (a.time || '99').localeCompare(b.time || '99')));
-
-  $('month').textContent = view.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  const grid = $('grid');
-  grid.textContent = '';
-  ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(n => {
-    const s = document.createElement('span');
-    s.textContent = n;
-    grid.append(s);
-  });
-
-  const y = view.getFullYear(), m = view.getMonth();
-  for (let i = 0; i < view.getDay(); i++) grid.append(document.createElement('div'));
-
-  for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
-    const k = key(new Date(y, m, d));
-    const b = document.createElement('button');
-    b.textContent = d;
-    b.className = 'day' + (tasks[k] ? (k < key(new Date()) ? ' past' : ' marked') : '') +
-      (k === key(new Date()) ? ' today' : '') + (k === selected ? ' sel' : '');
-    b.setAttribute('aria-label', nice(k) + (tasks[k] ? ', has tasks' : ''));
-    b.onclick = () => { selected = k; render(); };
-    grid.append(b);
-  }
-
-  while (grid.children.length < 49) grid.append(document.createElement('div'));
-
-  $('dayTitle').textContent = nice(selected);
-  $('dayList').replaceChildren(...(tasks[selected]
-    ? tasks[selected].map(t => item(label(t)))
-    : [item('No tasks for this day.')]));
-
-  const rows = Object.keys(tasks).sort().flatMap(k => tasks[k].map(t =>
-    item(label(t), nice(k), [
-      ['Edit', () => startEdit(k, t)],
-      ['Delete', async () => {
-        if (!confirm('Delete this task?')) return;
-        if (editing && editing.t === t) resetForm();
-        const { error } = await db.from('tasks').delete().eq('id', t.id);
-        if (error) return say('Could not delete. Try again.');
-        say('');
-        await load();
-      }]
-    ])));
-  $('all').replaceChildren(...(rows.length ? rows : [item('No tasks yet.')]));
-}
-
-function showAuth(open) {
-  $('auth').hidden = !open;
-  $('app').hidden = open;
-  if (open) $('email').focus();
-}
-
-function show(manage) {
-  $('calView').hidden = manage;
-  $('manageView').hidden = !manage;
-  $('tabCal').className = manage ? '' : 'primary';
-  $('tabManage').className = manage ? 'primary' : '';
-  if (manage && !editing) $('date').value = selected;
-}
-
-function move(n) {
-  view = new Date(view.getFullYear(), view.getMonth() + n, 1);
-  render();
-}
-
-$('tabCal').onclick = () => show(false);
-$('tabManage').onclick = () => {
-  if (user) return show(true);
-  say('Create an account or log in to add tasks.');
-  showAuth(true);
-};
-$('account').onclick = () => showAuth(true);
-$('close').onclick = () => { say(''); showAuth(false); };
-$('prev').onclick = () => move(-1);
-$('next').onclick = () => move(1);
-$('now').onclick = () => {
-  selected = key(new Date());
-  view = new Date();
-  view.setDate(1);
-  render();
-};
-$('form').onsubmit = async e => {
-  e.preventDefault();
-  const k = $('date').value, text = $('text').value.trim();
-  if (!k || !text) return;
-  const row = { date: k, text, time: $('time').value || null };
-  $('saveBtn').disabled = true;
-  const { error } = editing
-    ? await db.from('tasks').update(row).eq('id', editing.t.id)
-    : await db.from('tasks').insert(row);
-  $('saveBtn').disabled = false;
-  if (error) return say('Could not save. Check your internet and try again.');
-  say('');
-  selected = k;
-  view = new Date(k + 'T00:00');
-  view.setDate(1);
-  resetForm();
+async function init() {
+  const { data } = await sb.auth.getSession();
+  user = data.session?.user || null;
+  sb.auth.onAuthStateChange((_e, s) => { user = s?.user || null; load(); });
   await load();
-};
-
-$('auth').onsubmit = async e => {
-  e.preventDefault();
-  const { error } = await db.auth.signInWithPassword({ email: $('email').value, password: $('pass').value });
-  say(error ? error.message : '');
-};
-$('signup').onclick = async () => {
-  if (!$('auth').reportValidity()) return;
-  const { data, error } = await db.auth.signUp({ email: $('email').value, password: $('pass').value,
-    options: { emailRedirectTo: location.origin } });
-  say(error ? error.message : data.session ? '' : 'Check your email to confirm your account.');
-};
-// close the profile menu on outside click or Esc
+}
+async function load() {
+  renderMe();
+  if (!user) { courses = sessions = exams = []; return render(); }
+  const [c, s, e] = await Promise.all([
+    sb.from('courses').select('*').order('code'),
+    sb.from('class_sessions').select('*').order('class_date'),
+    sb.from('exams').select('*').order('exam_date')
+  ]);
+  courses = c.data || []; sessions = s.data || []; exams = e.data || [];
+  render();
+}
+function renderMe() {
+  const m = $('me');
+  if (!user) { m.innerHTML = '<button class="btn pri" id="login">Sign in with Google</button>'; $('login').onclick = login; return; }
+  const meta = user.user_metadata || {};
+  const name = meta.full_name || user.email;
+  const pic = meta.avatar_url;
+  const via = user.app_metadata?.provider === 'google' ? 'Google' : 'Email';
+  m.innerHTML = `<button class="avatar" id="avatar" aria-haspopup="true" aria-expanded="false" aria-label="Account menu">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : esc((name || '?').trim().charAt(0).toUpperCase())}</button>
+  <div class="menu" id="menu" hidden>
+    ${pic ? `<img class="big" src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : ''}
+    <div class="mname">${esc(name)}</div>
+    <div class="memail">${esc(user.email)}</div>
+    <div class="memail">Signed in with ${via}</div>
+    <div class="mstat" id="mstat"></div>
+    <button class="btn" id="out">Sign out</button>
+  </div>`;
+  $('out').onclick = () => sb.auth.signOut();
+  updateStat();
+}
+function updateStat() {
+  const s = $('mstat');
+  if (s) s.textContent = `${courses.length} courses · ${exams.length} exams · ${sessions.length} classes`;
+}
 document.addEventListener('click', e => {
-  if (!$('profile').contains(e.target)) $('profile').open = false;
+  const mn = $('menu'); if (!mn) return;
+  if (e.target.closest('#avatar')) { mn.hidden = !mn.hidden; }
+  else if (!mn.contains(e.target)) { mn.hidden = true; }
+  $('avatar').setAttribute('aria-expanded', String(!mn.hidden));
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') $('profile').open = false;
+  const mn = $('menu'); if (e.key === 'Escape' && mn) mn.hidden = true;
 });
-$('google').onclick = async () => {
-  const { error } = await db.auth.signInWithOAuth({ provider: 'google',
-    options: { redirectTo: location.origin + location.pathname } });
-  if (error) say(error.message);
-};
-$('logout').onclick = () => db.auth.signOut();
+const login = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } });
 
-db.auth.onAuthStateChange((_, session) => setTimeout(() => setUser(session?.user || null)));
-window.addEventListener('focus', () => user && load());
-
-let prompt_ = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt_ = e; });
-if (matchMedia('(display-mode: standalone)').matches) $('install').hidden = true;
-$('install').onclick = async () => {
-  if (prompt_) { prompt_.prompt(); prompt_ = null; return; }
-  say('iPhone: Share > Add to Home Screen. Android or PC: browser menu > Install app.');
-};
-
-show(false);
-render();
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('sw.js');
+function render() {
+      updateStat();
+  const end = new Date(weekStart); end.setDate(end.getDate() + 6);
+  $('range').textContent = `${fmt(weekStart,{month:'short',day:'numeric'})} - ${fmt(end,{month:'short',day:'numeric',year:'numeric'})}`;
+  const a = iso(weekStart), b = iso(end);
+  const inWeek = d => d >= a && d <= b;
+  const ws = sessions.filter(s => inWeek(s.class_date)), we = exams.filter(x => inWeek(x.exam_date));
+  $('counts').innerHTML = `<span>${courses.length} Courses</span><span>${we.length} Exams</span><span>${ws.length} Classes</span>`;
+  const v = $('view');
+  if (!user) { v.innerHTML = '<div class="gate">Sign in to plan your classes and exams.<br><button class="btn pri" id="login2">Sign in with Google</button></div>'; $('login2').onclick = login; return; }
+  if (!courses.length) { v.innerHTML = '<div class="empty">No courses yet. Use “Add class / topic” to create your first course.</div>'; return; }
+  const today = iso(new Date());
+  let rows = '';
+  for (const c of courses) {
+    const cs = ws.filter(s => s.course_id === c.id), ce = we.filter(x => x.course_id === c.id);
+    const sh = cs.length ? cs.map(s => `<div class="s"><b>${fmt(parse(s.class_date),{weekday:'short'})} <button class="x" data-del="class_sessions" data-id="${s.id}" aria-label="Delete class">&times;</button></b>${esc(s.topic)}</div>`).join('') : '<div class="s"><b>—</b>No class</div>';
+    const eh = ce.map(x => `<div class="ex"><span class="tag">${esc(x.exam_type)}</span> <button class="x" data-del="exams" data-id="${x.id}" aria-label="Delete exam">&times;</button></div>`).join('') || '—';
+    const sy = ce.map(x => `<div class="ex">${esc(x.syllabus) || '—'}</div>`).join('') || '—';
+    const dt = ce.map(x => `<div class="ex">${fmt(parse(x.exam_date),{month:'short',day:'numeric',year:'numeric',weekday:'short'})}</div>`).join('') || '—';
+    const st = ce.map(x => { const n = Math.round((parse(x.exam_date) - parse(today)) / 864e5); let cls, t;
+      if (x.done) { cls='p-done'; t='Done'; } else if (n < 0) { cls='p-past'; t='Past'; } else if (n === 0) { cls='p-soon'; t='Today'; } else if (n <= 2) { cls='p-soon'; t=`${n} Day${n>1?'s':''} Left`; } else { cls='p-up'; t='Upcoming'; }
+      return `<div class="ex"><button class="pill ${cls}" data-done="${x.id}" title="Click to mark done">${t}</button></div>`; }).join('') || '—';
+    rows += `<tr><td><div class="code">${esc(c.code)}</div><div class="cname">${esc(c.name)}</div></td><td><div class="sess">${sh}</div></td><td>${eh}</td><td>${sy}</td><td>${dt}</td><td>${st}</td></tr>`;
+  }
+  v.innerHTML = `<table><thead><tr><th>Course</th><th>Class days and topics</th><th>Exam type</th><th>Syllabus or topics</th><th>Exam date or deadline</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
+
+$('view').addEventListener('click', async e => {
+  const del = e.target.closest('[data-del]'), dn = e.target.closest('[data-done]');
+  if (del && confirm('Delete this item?')) { await sb.from(del.dataset.del).delete().eq('id', del.dataset.id); load(); }
+  if (dn) { const x = exams.find(q => q.id === dn.dataset.done); await sb.from('exams').update({ done: !x.done }).eq('id', x.id); load(); }
+});
+$('prev').onclick = () => { weekStart.setDate(weekStart.getDate() - 7); render(); };
+$('next').onclick = () => { weekStart.setDate(weekStart.getDate() + 7); render(); };
+
+function fillCourses(sel, nc) {
+  sel.innerHTML = courses.map(c => `<option value="${c.id}">${esc(c.code)} - ${esc(c.name)}</option>`).join('') + '<option value="new">+ New course</option>';
+  const toggle = () => { const on = sel.value === 'new'; nc.hidden = !on; nc.querySelectorAll('input').forEach(i => i.required = on); };
+  sel.onchange = toggle; toggle();
+}
+async function courseId(sel, code, name) {
+  if (sel.value !== 'new') return sel.value;
+  const { data, error } = await sb.from('courses').insert({ code: code.value.trim(), name: name.value.trim() }).select().single();
+  if (error) throw error; return data.id;
+}
+function open(d, sel, nc) { if (!user) return login(); fillCourses(sel, nc); d.showModal(); }
+$('addClass').onclick = () => { $('cDate').value ||= iso(new Date()); open($('dClass'), $('cCourse'), $('dClass').querySelector('.nc')); };
+$('addExam').onclick = () => { $('eDate').value ||= iso(new Date()); open($('dExam'), $('eCourse'), $('dExam').querySelector('.nc')); };
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+
+$('fClass').onsubmit = async e => {
+  e.preventDefault(); $('eClass').textContent = '';
+  try {
+    const id = await courseId($('cCourse'), $('cCode'), $('cName'));
+    const { error } = await sb.from('class_sessions').insert({ course_id: id, class_date: $('cDate').value, topic: $('cTopic').value.trim() });
+    if (error) throw error;
+    $('dClass').close(); $('fClass').reset(); load();
+  } catch (x) { $('eClass').textContent = 'Could not save: ' + x.message; }
+};
+$('fExam').onsubmit = async e => {
+  e.preventDefault(); $('eExam').textContent = '';
+  try {
+    const id = await courseId($('eCourse'), $('eCode'), $('eName'));
+    const { error } = await sb.from('exams').insert({ course_id: id, exam_type: $('eType').value.trim(), exam_date: $('eDate').value, syllabus: $('eSyl').value.trim() });
+    if (error) throw error;
+    $('dExam').close(); $('fExam').reset(); load();
+  } catch (x) { $('eExam').textContent = 'Could not save: ' + x.message; }
+};
+init();
 </script>
 </body>
 </html>

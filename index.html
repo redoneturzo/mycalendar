@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="icon-v3.svg">
 <style>
+.week b small{font-size:11px;font-weight:500;color:var(--mute);margin:0 2px}
 :root{color-scheme:dark;--bg:#000;--panel:#0a0a0a;--line:#262626;--text:#f2f2f2;--mute:#888;--blue:#2f8cff;--amber:#f0a93b;--green:#3fbf7f;--red:#ff4d4d;--r:10px}
 [hidden]{display:none!important}
 *{box-sizing:border-box}
@@ -105,7 +106,7 @@ input,select,textarea{display:block;width:100%;margin-top:4px;padding:9px 10px;b
 </head>
 <body>
 <header>
-  <div class="brand">Eduhour<small>for GUBians</small></div>
+  <div class="brand">Eduhour<small>for Greenians</small></div>
   <div class="counts" id="counts"></div>
   <div class="me" id="me"></div>
 </header>
@@ -158,8 +159,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 let user = null, courses = [], sessions = [], exams = [];
 const iso = d => { const z = new Date(d.getTime() - d.getTimezoneOffset()*6e4); return z.toISOString().slice(0,10); };
 const parse = s => new Date(s + 'T00:00:00');
-const sunday = d => { const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate() - x.getDay()); return x; };
-let weekStart = sunday(new Date());
+const satStart = d => { const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate() - ((x.getDay() + 1) % 7)); return x; };
+let weekStart = satStart(new Date());
 const fmt = (d, o) => d.toLocaleDateString('en-US', o);
 const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); };
 
@@ -217,7 +218,7 @@ const login = () => sb.auth.signInWithOAuth({ provider: 'google', options: { red
 function render() {
       updateStat();
   const end = new Date(weekStart); end.setDate(end.getDate() + 6);
-  $('range').textContent = `${fmt(weekStart,{month:'short',day:'numeric'})} - ${fmt(end,{month:'short',day:'numeric',year:'numeric'})}`;
+  $('range').textContent = `${fmt(weekStart,{month:'short',day:'numeric'})} (Sat) - ${fmt(end,{month:'short',day:'numeric',year:'numeric'})} (Fri)`;
   const a = iso(weekStart), b = iso(end);
   const inWeek = d => d >= a && d <= b;
   const ws = sessions.filter(s => inWeek(s.class_date)), we = exams.filter(x => inWeek(x.exam_date));

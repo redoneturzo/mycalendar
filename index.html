@@ -35,17 +35,20 @@ h1{margin:0 18px 0 0;font-size:30px}
 .tabs .on{background:#fff;color:#000}
 .tabs button:disabled{opacity:.5;cursor:not-allowed}
 .wrap{border:1px solid var(--line);border-radius:var(--r);overflow-x:auto;background:var(--panel)}
-table{width:100%;border-collapse:collapse;min-width:860px}
+table{width:100%;border-collapse:collapse;min-width:1040px}
 th{text-align:left;color:var(--mute);font-weight:500;padding:14px 16px;border-bottom:1px solid var(--line);font-size:13px}
 td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top}
-tr:last-child td{border-bottom:0}
-.code{font-weight:700;font-size:16px;color:#fff}
+.code{font-weight:700;font-size:16px;color:#fff;white-space:nowrap}
 .cname{color:var(--mute);font-size:13px}
-.sess{display:flex;gap:18px;flex-wrap:wrap}
-.s{min-width:110px;max-width:170px;font-size:13px;color:var(--mute)}
+.sess{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px}
+.s{min-width:0;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 .s b{display:block;color:var(--text);font-size:14px}
 .x{background:none;border:0;color:var(--mute);cursor:pointer;padding:0 4px;font-size:15px}
 .x:hover{color:var(--red)}
+th:nth-child(1){min-width:130px}
+th:nth-child(2){width:36%;min-width:430px}
+th:nth-child(3),td.et{border-left:1px solid var(--line)}
+td[rowspan]{border-bottom:1px solid var(--line)}
 .ex{margin-bottom:10px;font-size:14px}
 .ex:last-child{margin:0}
 .tag{display:inline-block;border:1px solid #333;border-radius:99px;padding:1px 10px;font-size:12px;background:#111}
@@ -227,17 +230,23 @@ function render() {
   if (!user) { v.innerHTML = '<div class="gate">Sign in to plan your classes and exams.<br><button class="btn pri" id="login2">Sign in with Google</button></div>'; $('login2').onclick = login; return; }
   if (!courses.length) { v.innerHTML = '<div class="empty">No courses yet. Use “Add class / topic” to create your first course.</div>'; return; }
   const today = iso(new Date());
-  let rows = '';
+    let rows = '';
   for (const c of courses) {
-    const cs = ws.filter(s => s.course_id === c.id), ce = we.filter(x => x.course_id === c.id);
+    const cs = ws.filter(s => s.course_id === c.id);
+    const ce = we.filter(x => x.course_id === c.id).sort((p, q) => p.exam_date.localeCompare(q.exam_date));
     const sh = cs.length ? cs.map(s => `<div class="s"><b>${fmt(parse(s.class_date),{weekday:'short'})} <button class="x" data-del="class_sessions" data-id="${s.id}" aria-label="Delete class">&times;</button></b>${esc(s.topic)}</div>`).join('') : '<div class="s"><b>—</b>No class</div>';
-    const eh = ce.map(x => `<div class="ex"><span class="tag">${esc(x.exam_type)}</span> <button class="x" data-del="exams" data-id="${x.id}" aria-label="Delete exam">&times;</button></div>`).join('') || '—';
-    const sy = ce.map(x => `<div class="ex">${esc(x.syllabus) || '—'}</div>`).join('') || '—';
-    const dt = ce.map(x => `<div class="ex">${fmt(parse(x.exam_date),{month:'short',day:'numeric',year:'numeric',weekday:'short'})}</div>`).join('') || '—';
-    const st = ce.map(x => { const n = Math.round((parse(x.exam_date) - parse(today)) / 864e5); let cls, t;
-      if (x.done) { cls='p-done'; t='Done'; } else if (n < 0) { cls='p-past'; t='Past'; } else if (n === 0) { cls='p-soon'; t='Today'; } else if (n <= 2) { cls='p-soon'; t=`${n} Day${n>1?'s':''} Left`; } else { cls='p-up'; t='Upcoming'; }
-      return `<div class="ex"><button class="pill ${cls}" data-done="${x.id}" title="Click to mark done">${t}</button></div>`; }).join('') || '—';
-    rows += `<tr><td><div class="code">${esc(c.code)}</div><div class="cname">${esc(c.name)}</div></td><td><div class="sess">${sh}</div></td><td>${eh}</td><td>${sy}</td><td>${dt}</td><td>${st}</td></tr>`;
+    const n = Math.max(ce.length, 1);
+    const left = `<td rowspan="${n}"><div class="code">${esc(c.code)}</div><div class="cname">${esc(c.name)}</div></td><td rowspan="${n}"><div class="sess">${sh}</div></td>`;
+    if (!ce.length) { rows += `<tr>${left}<td class="et">—</td><td>—</td><td>—</td><td>—</td></tr>`; continue; }
+    ce.forEach((x, i) => {
+      const d = Math.round((parse(x.exam_date) - parse(today)) / 864e5); let cls, t;
+      if (x.done) { cls='p-done'; t='Done'; } else if (d < 0) { cls='p-past'; t='Past'; } else if (d === 0) { cls='p-soon'; t='Today'; } else if (d <= 2) { cls='p-soon'; t=`${d} Day${d>1?'s':''} Left`; } else { cls='p-up'; t='Upcoming'; }
+      rows += `<tr>${i === 0 ? left : ''}
+        <td class="et"><span class="tag">${esc(x.exam_type)}</span> <button class="x" data-del="exams" data-id="${x.id}" aria-label="Delete exam">&times;</button></td>
+        <td>${esc(x.syllabus) || '—'}</td>
+        <td>${fmt(parse(x.exam_date),{month:'short',day:'numeric',year:'numeric',weekday:'short'})}</td>
+        <td><button class="pill ${cls}" data-done="${x.id}" title="Click to mark done">${t}</button></td></tr>`;
+    });
   }
   v.innerHTML = `<table><thead><tr><th>Course</th><th>Class days and topics</th><th>Exam type</th><th>Syllabus or topics</th><th>Exam date or deadline</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
